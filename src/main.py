@@ -6,9 +6,19 @@ from fastapi import FastAPI
 from lib.todo_manager import TodoManager
 from lib.models import Todo, TodoWithChildren
 
+from fastapi.responses import HTMLResponse
+from pathlib import Path
+
+from lib.db import engine
+from lib.db_model import Base
+
+Base.metadata.create_all(bind=engine)
 app = FastAPI()
 manager = TodoManager()
 
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return Path("src/templates/index.html").read_text()
 
 @app.get("/todo")
 async def list_all_todos() -> List[Todo]:

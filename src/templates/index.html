@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Todo App</title>
+    <meta charset="UTF-8" />
+  </head>
+
+  <body>
+    <h1>Todo App</h1>
+
+    <div>
+      <input id="title" placeholder="Todo title" />
+      <input id="description" placeholder="Todo description" />
+      <input id="parent_uuid" placeholder="Parent UUID (optional)" />
+      <button onclick="addTodo()">Add Todo</button>
+    </div>
+
+    <hr />
+
+    <ul id="todos"></ul>
+
+    <script>
+      async function loadTodos() {
+        const res = await fetch("/todo");
+        const todos = await res.json();
+
+        const list = document.getElementById("todos");
+        list.innerHTML = "";
+
+        todos.forEach(todo => {
+          const li = document.createElement("li");
+
+          li.innerHTML = `
+            <strong>${todo.title}</strong>
+            <br/>
+            <small>${todo.description}</small>
+            <br/>
+            <small>UUID: ${todo.uuid}</small>
+            <br/>
+            <small>Parent UUID: ${todo.parent_uuid ?? "null"}</small>
+          `;
+
+          const btn = document.createElement("button");
+          btn.innerText = "Delete";
+          btn.onclick = () => deleteTodo(todo.uuid);
+
+          li.appendChild(document.createElement("br"));
+          li.appendChild(btn);
+
+          list.appendChild(li);
+        });
+      }
+
+      async function addTodo() {
+        const title = document.getElementById("title").value.trim();
+        const description = document.getElementById("description").value.trim();
+        const parent_uuid = document.getElementById("parent_uuid").value.trim();
+
+        if (!title || !description) {
+          alert("Title and description are required");
+          return;
+        }
+
+        const params = new URLSearchParams({
+          title,
+          description
+        });
+
+        if (parent_uuid) {
+          params.append("parent_uuid", parent_uuid);
+        }
+
+        const res = await fetch(`/todo?${params.toString()}`, {
+          method: "POST"
+        });
+
+        const data = await res.json();
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+
+        document.getElementById("title").value = "";
+        document.getElementById("description").value = "";
+        document.getElementById("parent_uuid").value = "";
+
+        loadTodos();
+      }
+
+      async function deleteTodo(uuid) {
+        await fetch(`/todo/${uuid}`, { method: "DELETE" });
+        loadTodos();
+      }
+
+      loadTodos();
